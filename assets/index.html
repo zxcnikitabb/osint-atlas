@@ -297,6 +297,39 @@
     #answer {
       margin-top: 10px;
     }
+
+    #timeline {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      min-height: 44px;
+    }
+    #clock {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 20px;
+    }
+    #timeControls button {
+      width: 28%;
+      padding: 10px 0;
+    }
+    #verify {
+      border-top: 1px solid #47484a;
+      margin-top: 18px;
+      padding-top: 16px;
+    }
+    #match {
+      display: block;
+      margin: 10px 0;
+      color: #e5e6e8;
+    }
+    #clearPhoto {
+      margin-top: 12px;
+    }
+    #info b {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
   </style>
   <header>
     <div>Osint <em>// PRO</em></div>
@@ -318,12 +351,15 @@
           </div>
         </form>
         <p>
-          Повторите название узла, чтобы добавить ещё одну связь. До 10 узлов на
+          Повторите название узла, чтобы добавить ещё одну связь. До 30 узлов на
           устройстве.
         </p>
         <canvas id="graph" width="640" height="640"></canvas>
         <div id="pairs"></div>
-        <button class="secondary" id="undo">Отменить связь</button>
+        <button class="secondary" id="undo">Отменить связь</button
+        ><button class="secondary" style="margin-top: 10px" id="clearGraph">
+          Очистить граф
+        </button>
       </article>
     </section>
     <section>
@@ -353,6 +389,18 @@
       </article>
       <article>
         <h2>Компас // Солнце, тень и Луна</h2>
+        <div class="row" id="timeControls">
+          <button class="secondary" id="back15">−15 мин</button
+          ><output id="clock" for="timeline"></output
+          ><button class="secondary" id="next15">+15 мин</button>
+        </div>
+        <input
+          type="range"
+          min="0"
+          max="1439"
+          id="timeline"
+          aria-label="Время в выбранном часовом поясе"
+        />
         <canvas width="640" height="530" id="sky"></canvas>
         <div id="readings"></div>
         <p>
@@ -413,7 +461,26 @@
             accept="image/*"
         /></label>
         <p>Локальный анализ до 25 МБ. Android может скрывать GPS.</p>
-        <div id="info"></div>
+        <div id="info" aria-live="polite"></div>
+        <div hidden id="verify">
+          <h2>Сверка SHA-256</h2>
+          <p>
+            Вставьте контрольную сумму из доверенного источника, чтобы
+            проверить, совпадают ли файлы.
+          </p>
+          <input
+            id="expected"
+            placeholder="64 символа SHA-256"
+            aria-label="Ожидаемая сумма SHA-256"
+            autocomplete="off"
+            spellcheck="false"
+            autocapitalize="off"
+          />
+          <output id="match" for="expected"></output>
+        </div>
+        <button hidden class="secondary" id="clearPhoto">
+          Очистить данные фото
+        </button>
       </article>
     </section>
     <section hidden>
@@ -446,8 +513,18 @@
       </article>
       <article>
         <h2>Мультипоиск // Публикации</h2>
-        <p>Запрос получат Crossref, Open Library и Internet Archive.</p>
+        <p>Запрос получат только выбранные источники.</p>
         <form id="search">
+          <select
+            id="searchMode"
+            aria-label="Режим поиска"
+            style="margin-bottom: 9px"
+          >
+            <option value="pubs">Все три источника</option>
+            <option value="articles">Статьи · Crossref</option>
+            <option value="books">Книги · Open Library</option>
+            <option value="archive">Тексты · Internet Archive</option>
+          </select>
           <input
             id="query"
             placeholder="Тема публикации"
