@@ -330,6 +330,33 @@
       min-width: 0;
       overflow-wrap: anywhere;
     }
+
+    dialog {
+      width: min(92vw, 480px);
+      color: inherit;
+      background: #242527;
+      border: 1px solid #525355;
+      border-radius: 20px;
+      padding: 18px;
+    }
+    dialog::backdrop {
+      background: #000a;
+    }
+    #preview {
+      width: 100%;
+      height: 36vh;
+      padding: 12px;
+      background: #141516;
+      border: 1px solid #46474a;
+      border-radius: 10px;
+      font: 13px monospace;
+      color: #eee;
+      resize: none;
+    }
+    #graphExport,
+    #pubExport {
+      margin: 12px 0;
+    }
   </style>
   <header>
     <div>Osint <em>// PRO</em></div>
@@ -355,6 +382,7 @@
           устройстве.
         </p>
         <canvas id="graph" width="640" height="640"></canvas>
+        <button id="graphExport" hidden>Экспорт связей · JSON</button>
         <div id="pairs"></div>
         <button class="secondary" id="undo">Отменить связь</button
         ><button class="secondary" style="margin-top: 10px" id="clearGraph">
@@ -544,6 +572,7 @@
           </button>
         </details>
         <div id="results" aria-live="polite"></div>
+        <button id="pubExport" hidden>Экспорт публикаций · JSON</button>
         <div id="links"></div>
       </article>
       <article>
@@ -563,6 +592,19 @@
       </article>
     </section>
   </main>
+  <dialog id="report" aria-labelledby="reportTitle">
+    <h2 id="reportTitle"></h2>
+    <p>
+      Проверьте содержимое. После нажатия «Поделиться» выберите приложение для
+      отправки текста JSON.
+    </p>
+    <textarea readonly id="preview" aria-label="Содержимое отчёта"></textarea>
+    <p role="status" id="reportStatus"></p>
+    <div class="row">
+      <button id="closeReport" class="secondary">Закрыть</button
+      ><button id="shareReport">Поделиться</button>
+    </div>
+  </dialog>
   <nav></nav>
   <script src="suncalc.js"></script>
   <script src="full.umd.js"></script>

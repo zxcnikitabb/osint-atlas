@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright
-import hashlib
+import hashlib, json
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  p=b.new_page(has_touch=True,locale='ru-RU',viewport={'width':360,'height':760})
@@ -89,12 +89,16 @@ with sync_playwright() as pw:
  p.set_input_files('#photo',f);p.wait_for_selector('#verify')
  print('Timeline and SHA-256 OK')
  p.locator('nav button').nth(0).click()
+ p.click('#graphExport')
+ graph=json.loads(p.input_value('#preview'))
+ assert set(graph)=={'type','createdAt','edges'} and graph['edges']==[['Тема','Книга']]
+ p.click('#closeReport')
  p.once('dialog',lambda dialog:dialog.dismiss())
  p.click('#clearGraph')
  assert p.inner_text('#pairs')
  p.once('dialog',lambda dialog:dialog.accept())
  p.click('#clearGraph')
- assert not p.inner_text('#pairs')
+ assert not p.inner_text('#pairs') and p.is_hidden('#graphExport')
  p.locator('nav button').nth(4).click()
  p.select_option('#searchMode','books')
  requests=[]
@@ -104,6 +108,24 @@ with sync_playwright() as pw:
  p.wait_for_selector('#results a')
  assert p.locator('#results h2').count()==1 and 'Open Library' in p.text_content('#results')
  assert len(requests)==1 and requests[0].startswith('https://openlibrary.org/')
+ p.click('#pubExport')
+ report=json.loads(p.input_value('#preview'))
+ assert set(report)=={'createdAt','type','query','sources'}
+ assert report['query']=='Луна' and len(report['sources'])==1
+ assert report['sources'][0]['publications'][0]['title']=='Книга'
+ with p.expect_download() as downloaded:
+  p.click('#shareReport')
+ assert json.loads(downloaded.value.path().read_text())==report
+ p.click('#closeReport')
  p.select_option('#searchMode','pubs')
+ assert p.is_hidden('#pubExport')
  assert not p.inner_text('#results')
  print('Graph and publications OK')
+ for mode,host in [('articles','api.crossref.org'),('archive','archive.org')]:
+  requests.clear()
+  p.select_option('#searchMode',mode)
+  p.click('#search button')
+  p.wait_for_function("!document.querySelector('#results').textContent.includes('Поиск…')")
+  assert len(requests)==1 and requests[0].startswith('https://'+host+'/')
+  assert p.is_hidden('#pubExport')==(mode=='archive')
+ print("JSON and source filters OK")

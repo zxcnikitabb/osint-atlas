@@ -28,6 +28,26 @@ public class Main extends Activity {
    }
   });
   w.setWebChromeClient(new WebChromeClient(){
+   @Override
+   public boolean onJsPrompt(WebView view, String url, String message,
+                             String data, JsPromptResult result) {
+    // Only the bundled page may request the Android text chooser.
+    if (!"https://atlas.invalid/index.html".equals(url)
+        || !"atlas.share.json".equals(message)
+        || data == null || data.length() > 100000) {
+     result.cancel();
+     return true;
+    }
+    Intent send = new Intent(Intent.ACTION_SEND)
+        .setType("text/plain").putExtra(Intent.EXTRA_TEXT, data);
+    try {
+     startActivity(Intent.createChooser(send, "Поделиться отчётом"));
+     result.confirm("opened");
+    } catch (android.content.ActivityNotFoundException e) {
+     result.cancel();
+    }
+    return true;
+   }
    public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){
     if(pending!=null)pending.onReceiveValue(null);
     pending=cb;

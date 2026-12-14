@@ -383,6 +383,7 @@ function draw() {
     names = [...new Set(edges.flat())];
   $("graph").hidden = !edges.length;
   $("clearGraph").hidden = !edges.length;
+  $("graphExport").hidden = !edges.length;
   $("undo").hidden = !edges.length;
   $("pairs").replaceChildren();
   c.clearRect(0, 0, 640, 640);
@@ -476,6 +477,7 @@ let pending = [];
 function resetSearch() {
   pending.forEach((c) => c.abort());
   pending = [];
+  $("pubExport").hidden = true;
   $("results").replaceChildren();
   $("links").replaceChildren();
 }
@@ -506,6 +508,9 @@ async function lookup(title, url, parse) {
     status.textContent = "Источник недоступен. Попробуйте позже.";
   } finally {
     clearTimeout(timer);
+    pending = pending.filter((controller) => controller !== c);
+    if (!pending.length && block.isConnected)
+      $("pubExport").hidden = !$("results").querySelector("a");
   }
 }
 form("search", () => {
@@ -651,3 +656,57 @@ form("check", () => {
     );
   }
 });
+
+function previewReport(title, fields) {
+  $("reportTitle").textContent = title;
+  $("reportStatus").textContent = "";
+  $("preview").value = JSON.stringify(
+    { createdAt: new Date().toISOString(), ...fields },
+    null,
+    2,
+  );
+  $("report").showModal();
+}
+$("graphExport").onclick = () =>
+  previewReport("Граф связей", { type: "graph", edges });
+$("pubExport").onclick = () => {
+  const sources = Array.from($("results").children, (block) => ({
+    source: block.querySelector("h2").textContent,
+    status: block.querySelector("p").textContent || "OK",
+    publications: Array.from(block.querySelectorAll("a"), (a) => ({
+      title: a.textContent,
+      url: a.href,
+    })),
+  }));
+  previewReport("Отчёт по публикациям", {
+    type: "publications",
+    query: val("query"),
+    sources,
+  });
+};
+$("closeReport").onclick = () => $("report").close();
+$("report").onclose = () => {
+  $("preview").value = "";
+};
+$("shareReport").onclick = () => {
+  const data = $("preview").value;
+  if (data.length > 100000) {
+    $("reportStatus").textContent =
+      "Отчёт слишком большой для отправки. Скопируйте нужную часть.";
+    return;
+  }
+  if (location.origin === "https://atlas.invalid") {
+    if (prompt("atlas.share.json", data) !== "opened")
+      $("reportStatus").textContent =
+        "Не удалось открыть меню. Скопируйте текст вручную.";
+  } else {
+    const url = URL.createObjectURL(
+      new Blob([data], { type: "application/json" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "atlas.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+};
