@@ -357,6 +357,15 @@
     #pubExport {
       margin: 12px 0;
     }
+    #results .row a {
+      margin: 0;
+      flex: 1;
+    }
+    #results .row button {
+      width: auto;
+      white-space: nowrap;
+      font-size: 13px;
+    }
   </style>
   <header>
     <div>Osint <em>// PRO</em></div>
@@ -540,15 +549,17 @@
         </details>
       </article>
       <article>
-        <h2>Мультипоиск // Публикации</h2>
-        <p>Запрос получат только выбранные источники.</p>
+        <h2>Публикации и организации</h2>
+        <p id="recipients">Crossref, Open Library и Internet Archive</p>
         <form id="search">
           <select
             id="searchMode"
             aria-label="Режим поиска"
             style="margin-bottom: 9px"
           >
-            <option value="pubs">Все три источника</option>
+            <option value="pubs">Публикации · 3 источника</option>
+            <option value="org">Научные организации · ROR</option>
+            <option value="all">Всё вместе · 4 источника</option>
             <option value="articles">Статьи · Crossref</option>
             <option value="books">Книги · Open Library</option>
             <option value="archive">Тексты · Internet Archive</option>
@@ -572,7 +583,7 @@
           </button>
         </details>
         <div id="results" aria-live="polite"></div>
-        <button id="pubExport" hidden>Экспорт публикаций · JSON</button>
+        <button id="pubExport" hidden>Экспорт результатов · JSON</button>
         <div id="links"></div>
       </article>
       <article>

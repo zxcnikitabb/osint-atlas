@@ -483,14 +483,32 @@ function resetSearch() {
 }
 $("searchMode").onchange = () => {
   resetSearch();
+  const mode = val("searchMode");
+  $("recipients").textContent = {
+    pubs: "Crossref, Open Library и Internet Archive",
+    all: "Crossref, Open Library, Internet Archive и ROR",
+    org: "Реестр исследовательских организаций ROR",
+    articles: "Crossref",
+    books: "Open Library",
+    archive: "Internet Archive",
+  }[mode];
+  $("query").placeholder =
+    mode === "org"
+      ? "Название организации"
+      : mode === "all"
+        ? "Тема или организация"
+        : "Тема публикации";
   $("search").querySelector("button").textContent =
-    val("searchMode") === "pubs"
-      ? "Искать в трёх источниках"
-      : "Искать в источнике";
+    mode === "all"
+      ? "Искать в четырёх источниках"
+      : val("searchMode") === "pubs"
+        ? "Искать в трёх источниках"
+        : "Искать в источнике";
 };
 $("query").oninput = resetSearch;
-async function lookup(title, url, parse) {
+async function lookup(title, url, parse, kind = "publications") {
   const block = add($("results"), "div", "");
+  block.dataset.kind = kind;
   add(block, "h2", title);
   const status = add(block, "p", "Поиск…"),
     c = new AbortController();
@@ -503,7 +521,26 @@ async function lookup(title, url, parse) {
       .filter(([name]) => name)
       .slice(0, 3);
     status.textContent = rows.length ? "" : "Совпадений нет";
-    for (const [name, target] of rows) link(block, String(name), target);
+    for (const [name, target] of rows) {
+      const row = add(block, "div", "");
+      row.className = "row";
+      link(row, String(name), target);
+      const btn = add(row, "button", "+ Граф");
+      btn.className = "secondary";
+      btn.onclick = () => {
+        if (
+          (val("rootName") || val("leaf")) &&
+          !confirm("Заменить введённый текст в форме графа?")
+        )
+          return;
+        $("rootName").value = Array.from(val("query")).slice(0, 32).join("");
+        $("leaf").value = Array.from(String(name)).slice(0, 32).join("");
+        if (val("leaf") === val("rootName"))
+          $("rootName").value = title.split(" · ")[0];
+        show(0);
+        panels[0].scrollTop = 0;
+      };
+    }
   } catch {
     status.textContent = "Источник недоступен. Попробуйте позже.";
   } finally {
@@ -520,11 +557,11 @@ form("search", () => {
     $("results").textContent = "Введите тему";
     return;
   }
-  if ($("remember").checked)
+  if ($("remember").checked && !["org", "all"].includes(val("searchMode")))
     saveTopics([s, ...topics.filter((t) => t !== s)].slice(0, 10));
   const mode = val("searchMode");
   const q = encodeURIComponent('"' + s + '"');
-  if (mode === "pubs" || mode === "articles")
+  if (mode === "all" || mode === "pubs" || mode === "articles")
     lookup(
       "Crossref · статьи",
       "https://api.crossref.org/works?rows=3&query.title=" +
@@ -534,13 +571,13 @@ form("search", () => {
           .filter((i) => i.DOI)
           .map((i) => [i.title?.[0], "https://doi.org/" + i.DOI]),
     );
-  if (mode === "pubs" || mode === "books")
+  if (mode === "all" || mode === "pubs" || mode === "books")
     lookup(
       "Open Library · книги",
       "https://openlibrary.org/search.json?limit=3&fields=key,title&q=" + q,
       (d) => d.docs.map((i) => [i.title, "https://openlibrary.org" + i.key]),
     );
-  if (mode === "pubs" || mode === "archive")
+  if (mode === "all" || mode === "pubs" || mode === "archive")
     lookup(
       "Internet Archive · тексты",
       "https://archive.org/advancedsearch.php?output=json&rows=3&fl[]=title&fl[]=identifier&q=mediatype%3Atexts%20AND%20title%3A" +
@@ -551,6 +588,27 @@ form("search", () => {
           "https://archive.org/details/" + encodeURIComponent(i.identifier),
         ]),
     );
+  if (mode === "org" || mode === "all") {
+    const term = s.toLowerCase();
+    const rank = ([name = ""]) =>
+      name.toLowerCase() === term
+        ? 2
+        : Number(name.toLowerCase().includes(term));
+    lookup(
+      "ROR · организации",
+      "https://api.ror.org/v2/organizations?query=" + encodeURIComponent(s),
+      (data) =>
+        data.items
+          .filter((item) => /^https:\/\/ror\.org\/[a-z0-9]{9}$/.test(item.id))
+          .map((item) => [
+            item.names.find((n) => n.types.includes("ror_display"))?.value,
+            item.id,
+          ])
+          .sort((a, b) => rank(b) - rank(a)),
+      "organizations",
+    );
+  }
+  if (mode === "org") return;
   const p = $("links");
   add(p, "h2", "Ещё по точной фразе");
   link(p, "Google Scholar", "https://scholar.google.com/scholar?q=" + q);
@@ -673,13 +731,15 @@ $("pubExport").onclick = () => {
   const sources = Array.from($("results").children, (block) => ({
     source: block.querySelector("h2").textContent,
     status: block.querySelector("p").textContent || "OK",
-    publications: Array.from(block.querySelectorAll("a"), (a) => ({
+    [block.dataset.kind]: Array.from(block.querySelectorAll("a"), (a) => ({
       title: a.textContent,
       url: a.href,
     })),
   }));
-  previewReport("Отчёт по публикациям", {
-    type: "publications",
+  previewReport("Результаты поиска", {
+    type:
+      { org: "organizations", all: "mixed" }[val("searchMode")] ||
+      "publications",
     query: val("query"),
     sources,
   });

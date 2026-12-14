@@ -129,3 +129,23 @@ with sync_playwright() as pw:
   assert len(requests)==1 and requests[0].startswith('https://'+host+'/')
   assert p.is_hidden('#pubExport')==(mode=='archive')
  print("JSON and source filters OK")
+ p.route("https://api.ror.org/**",lambda r:r.fulfill(json={"items":[{"names":[{"types":["ror_display"],"value":"Институт науки"}],"id":"https://ror.org/056x7d368"}]}))
+ for mode,count in [('org',1),('all',4),('pubs',3),('articles',1)]:
+  p.select_option('#searchMode',mode)
+  requests.clear()
+  p.fill('#query','Исследования')
+  p.click('#search button')
+  p.click('#pubExport')
+  report=json.loads(p.input_value('#preview'))
+  assert len(requests)==len(report['sources'])==count
+  if mode in ('org','all'):
+   assert report['sources'][-1]['organizations'][0]['title']=='Институт науки'
+  p.click('#closeReport')
+ p.select_option('#searchMode','org')
+ p.click('#search button')
+ p.locator('#results button').first.click()
+ assert p.input_value('#leaf')=='Институт науки'
+ assert not p.inner_text('#pairs')
+ p.click('#edges button')
+ assert 'Институт науки' in p.inner_text('#pairs')
+ print('ROR, mixed reports and graph OK')
