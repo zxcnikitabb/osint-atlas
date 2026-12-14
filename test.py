@@ -29,12 +29,12 @@ with sync_playwright() as pw:
    p.fill('#filter','NASA');assert p.locator('#catalog a').count()==1
    p.fill('#query','Луна');p.click('#search button');assert p.locator('#links a').count()==3
    p.wait_for_selector("#results a");p.wait_for_timeout(300);assert p.locator("#results a").count()==2 and "недоступен" in p.inner_text("#results")
-   p.fill("#query","");p.fill("#filter","");p.evaluate("document.querySelectorAll(\"section\")[4].scrollTop=0");p.screenshot(path="Search.png")
+   p.fill("#query","");p.fill("#filter","");p.evaluate("document.querySelectorAll(\"section\")[4].scrollTop=0");p.screenshot(path="/tmp/Search.png")
  p.wait_for_timeout(400)
  session=p.context.new_cdp_session(p)
  def swipe(x1,x2,expected):
   for kind,x in [('touchStart',x1),('touchMove',(x1+x2)//2),('touchMove',x2),('touchEnd',None)]:
-   session.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[] if x is None else [{'x':x,'y':580}]})
+   session.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[] if x is None else [{'x':x,'y':80}]})
   p.wait_for_timeout(450)
   assert p.locator('nav button').nth(expected).get_attribute('aria-pressed')=='true',p.url
   assert p.locator('section:visible').count()==1
@@ -71,3 +71,18 @@ with sync_playwright() as pw:
  p.click('#search + details summary');assert 'Книги' in p.inner_text('#recent')
  p.click('#purge');assert not p.inner_text('#recent')
  print('Checks OK')
+ p.locator('nav button').nth(1).click()
+ p.fill('#hour','12:32')
+ assert p.input_value('#timeline')=='752'
+ p.click('#next15');assert p.input_value('#hour')=='12:47'
+ p.locator('#timeline').press('End');assert p.input_value('#hour')=='23:59' and p.is_disabled('#next15')
+ p.locator('#timeline').press('Home');assert p.input_value('#hour')=='00:00' and p.is_disabled('#back15')
+ p.locator('nav button').nth(3).click()
+ p.set_input_files('#photo',f)
+ p.fill('#expected',hashlib.sha256(open(f,'rb').read()).hexdigest().upper())
+ assert 'совпадают' in p.inner_text('#match')
+ p.fill('#expected','0'*64);assert 'различаются' in p.inner_text('#match')
+ p.fill('#expected','01');assert '64' in p.inner_text('#match')
+ p.click('#clearPhoto');assert not p.inner_text('#info') and not p.input_value('#expected')
+ p.set_input_files('#photo',f);p.wait_for_selector('#verify')
+ print('Timeline and SHA-256 OK')

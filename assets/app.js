@@ -150,7 +150,26 @@ $("zone").value = 180;
 let now = new Date(Date.now() + 10800000).toISOString();
 $("day").value = now.slice(0, 10);
 $("hour").value = now.slice(11, 16);
+
+function setMinute(m) {
+  const minute = Math.max(0, Math.min(1439, m));
+  $("hour").value = [Math.floor(minute / 60), minute % 60]
+    .map((x) => String(x).padStart(2, "0"))
+    .join(":");
+  calc();
+}
+$("timeline").oninput = () => setMinute(+$("timeline").value);
+$("back15").onclick = () => setMinute(+$("timeline").value - 15);
+$("next15").onclick = () => setMinute(+$("timeline").value + 15);
+$("solar").oninput = calc;
 function calc() {
+  const minute = $("hour").valueAsNumber / 60000;
+  $("clock").value = val("hour") || "—";
+  $("timeline").setAttribute("aria-valuetext", $("clock").value);
+  $("timeline").value = Number.isFinite(minute) ? minute : 0;
+  $("back15").disabled = !(minute > 0);
+  $("next15").disabled = !(minute < 1439);
+
   let p = $("readings"),
     c = $("sky").getContext("2d");
   p.replaceChildren();
@@ -287,11 +306,34 @@ form("places", async () => {
     btn.disabled = false;
   }
 });
+
+let digest = "";
+function clearPhoto() {
+  digest = "";
+  $("photo").value = "";
+  $("expected").value = "";
+  $("match").value = "";
+  $("verify").hidden = $("clearPhoto").hidden = true;
+  $("info").replaceChildren();
+}
+$("clearPhoto").onclick = clearPhoto;
+$("expected").oninput = () => {
+  const expected = val("expected").toLowerCase();
+  $("match").value = !expected
+    ? ""
+    : !/^[a-f0-9]{64}$/.test(expected)
+      ? "Введите 64 шестнадцатеричных символа"
+      : expected === digest
+        ? "Контрольные суммы совпадают"
+        : "Контрольные суммы различаются";
+};
 $("photo").onchange = async () => {
   let file = $("photo").files[0],
     p = $("info");
   if (!file) return;
+  clearPhoto();
   if (file.size > 25 * 1024 * 1024) {
+    $("clearPhoto").hidden = false;
     p.textContent = "Размер превышает 25 МБ";
     return;
   }
@@ -304,7 +346,9 @@ $("photo").onchange = async () => {
     stat(p, "Файл", file.name);
     stat(p, "Камера", [m.Make, m.Model].filter(Boolean).join(" ") || "—");
     stat(p, "Дата", m.DateTimeOriginal?.toLocaleString("ru") || "—");
-    stat(p, "SHA-256", sha256(buf));
+    digest = sha256(buf);
+    stat(p, "SHA-256", digest);
+    $("verify").hidden = false;
     let y = m.latitude,
       x = m.longitude;
     if (Number.isFinite(y) && Number.isFinite(x)) {
@@ -321,6 +365,7 @@ $("photo").onchange = async () => {
     p.textContent = "Не удалось прочитать фото";
   } finally {
     $("photo").disabled = false;
+    $("clearPhoto").hidden = false;
   }
 };
 let edges = JSON.parse(localStorage.atlasEdges || "[]");
