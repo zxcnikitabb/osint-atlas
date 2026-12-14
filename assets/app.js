@@ -105,7 +105,7 @@ const icons = [
     t;
   b.onclick = () => show(i);
 });
-show(1);
+show(4);
 function coords(y, x) {
   return [y, x].map((id, i) => {
     let s = val(id).replace(",", ".");
@@ -304,6 +304,9 @@ $("photo").onchange = async () => {
     stat(p, "Файл", file.name);
     stat(p, "Камера", [m.Make, m.Model].filter(Boolean).join(" ") || "—");
     stat(p, "Дата", m.DateTimeOriginal?.toLocaleString("ru") || "—");
+    if (m.Software) stat(p, "ПО", m.Software);
+    if (m.ExifImageWidth && m.ExifImageHeight)
+      stat(p, "Размер", m.ExifImageWidth + "×" + m.ExifImageHeight);
     stat(p, "SHA-256", sha256(buf));
     let y = m.latitude,
       x = m.longitude;
@@ -315,6 +318,13 @@ $("photo").onchange = async () => {
         $("lon").value = x;
         show(1);
         calc();
+      };
+      const pb = add(p, "button", "Найти места рядом (Overpass)");
+      pb.className = "secondary";
+      pb.onclick = () => {
+        $("yl").value = y;
+        $("xl").value = x;
+        show(2);
       };
     } else stat(p, "GPS", "Нет данных");
   } catch (e) {
@@ -330,6 +340,7 @@ function draw() {
     names = [...new Set(edges.flat())];
   $("graph").hidden = !edges.length;
   $("undo").hidden = !edges.length;
+  $("clearGraph").hidden = !edges.length;
   $("pairs").replaceChildren();
   c.clearRect(0, 0, 640, 640);
   let pts = new Map(
@@ -350,8 +361,25 @@ function draw() {
     c.fillText(s, x, y + 44, 154);
   }
 }
+function addGraphEdge(a, b) {
+  a = String(a || "").trim().slice(0, 32);
+  b = String(b || "").trim().slice(0, 32);
+  if (!a || !b || a === b || edges.some((e) => e.includes(a) && e.includes(b)))
+    return false;
+  if (new Set([...edges.flat(), a, b]).size > 30) {
+    alert("Уже 30 узлов");
+    return false;
+  }
+  edges.push([a, b]);
+  draw();
+  return true;
+}
 $("undo").onclick = () => {
   edges.pop();
+  draw();
+};
+$("clearGraph").onclick = () => {
+  edges = [];
   draw();
 };
 form("edges", () => {
@@ -359,10 +387,7 @@ form("edges", () => {
     b = val("leaf");
   if (!a || !b || a === b || edges.some((e) => e.includes(a) && e.includes(b)))
     return alert("Введите две разные заметки без повтора связи");
-  if (new Set([...edges.flat(), a, b]).size > 10) return alert("Уже 10 узлов");
-  edges.push([a, b]);
-  $("leaf").value = "";
-  draw();
+  if (addGraphEdge(a, b)) $("leaf").value = "";
 });
 draw();
 const favorites = new Set(JSON.parse(localStorage.atlasFav || "[]"));
@@ -370,11 +395,23 @@ const sources = [
   ["ФНС · ЕГРЮЛ", "egrul.nalog.ru/", 5],
   ["ФНС · Прозрачный бизнес", "pb.nalog.ru/", 5],
   ["GLEIF · международный реестр организаций", "search.gleif.org/", 5],
+  ["Rusprofile · контрагенты РФ", "www.rusprofile.ru/", 5],
+  ["Судебные акты РФ (СудАкт)", "sudact.ru/", 5],
   ["DataTrace · каталог инструментов", "www.datatrace-catalog.ru/", 1],
+  ["OSINT Framework · каталог", "osintframework.com/", 1],
+  ["InstantUsername · проверка ников", "instantusername.com/", 1],
+  ["Epieos · поиск по Email", "epieos.com/", 1],
+  ["Have I Been Pwned · утечки", "haveibeenpwned.com/", 1],
+  ["Shodan · сканер устройств", "www.shodan.io/", 1],
+  ["crt.sh · SSL-сертификаты", "crt.sh/", 1],
+  ["VirusTotal · домены и IP", "www.virustotal.com/", 1],
   ["Яндекс Картинки", "yandex.ru/images/", 3],
+  ["Google Lens / Картинки", "images.google.com/", 3],
+  ["TinEye · обратный поиск фото", "tineye.com/", 3],
   ["Copernicus Browser · спутники", "browser.dataspace.copernicus.eu/", 2],
   ["OpenStreetMap · карты", "www.openstreetmap.org/", 2],
   ["NASA Worldview · Земля", "worldview.earthdata.nasa.gov/", 2],
+  ["SunCalc · тени по карте", "www.suncalc.org/", 2],
   ["Wikimedia Commons · фото", "commons.wikimedia.org/", 3],
   ["КиберЛенинка · статьи", "cyberleninka.ru/", 4],
   ["Crossref · публикации", "search.crossref.org/", 4],
@@ -409,75 +446,53 @@ function catalog() {
 }
 $("group").onchange = $("filter").oninput = catalog;
 catalog();
-let pending = [];
+let searchCtrl = null;
 function resetSearch() {
-  pending.forEach((c) => c.abort());
-  pending = [];
+  if (searchCtrl) searchCtrl.abort();
+  searchCtrl = null;
   $("results").replaceChildren();
   $("links").replaceChildren();
 }
 $("query").oninput = resetSearch;
-async function lookup(title, url, parse) {
-  const block = add($("results"), "div", "");
-  add(block, "h2", title);
-  const status = add(block, "p", "Поиск…"),
-    c = new AbortController();
-  pending.push(c);
-  const timer = setTimeout(() => c.abort(), 12000);
-  try {
-    const r = await fetch(url, { signal: c.signal, credentials: "omit" });
-    if (!r.ok) throw Error();
-    const rows = parse(await r.json())
-      .filter(([name]) => name)
-      .slice(0, 3);
-    status.textContent = rows.length ? "" : "Совпадений нет";
-    for (const [name, target] of rows) link(block, String(name), target);
-  } catch {
-    status.textContent = "Источник недоступен. Попробуйте позже.";
-  } finally {
-    clearTimeout(timer);
-  }
-}
-form("search", () => {
+function runSearch(overrideQuery, overrideMode) {
   resetSearch();
-  const s = val("query").replace(/["«»]/g, "").trim();
+  if (overrideQuery !== undefined) $("query").value = overrideQuery;
+  if (overrideMode !== undefined) $("searchMode").value = overrideMode;
+  const s = val("query");
   if (!s) {
-    $("results").textContent = "Введите тему";
+    $("results").textContent = "Введите запрос";
     return;
   }
   if ($("remember").checked)
     saveTopics([s, ...topics.filter((t) => t !== s)].slice(0, 10));
-  const q = encodeURIComponent('"' + s + '"');
-  lookup(
-    "Crossref · статьи",
-    "https://api.crossref.org/works?rows=3&query.title=" +
-      encodeURIComponent(s),
-    (d) =>
-      d.message.items
-        .filter((i) => i.DOI)
-        .map((i) => [i.title?.[0], "https://doi.org/" + i.DOI]),
-  );
-  lookup(
-    "Open Library · книги",
-    "https://openlibrary.org/search.json?limit=3&fields=key,title&q=" + q,
-    (d) => d.docs.map((i) => [i.title, "https://openlibrary.org" + i.key]),
-  );
-  lookup(
-    "Internet Archive · тексты",
-    "https://archive.org/advancedsearch.php?output=json&rows=3&fl[]=title&fl[]=identifier&q=mediatype%3Atexts%20AND%20title%3A" +
-      q,
-    (d) =>
-      d.response.docs.map((i) => [
-        i.title,
-        "https://archive.org/details/" + encodeURIComponent(i.identifier),
-      ]),
-  );
-  const p = $("links");
-  add(p, "h2", "Ещё по точной фразе");
-  link(p, "Google Scholar", "https://scholar.google.com/scholar?q=" + q);
-  link(p, "Google Книги", "https://books.google.com/books?q=" + q);
-  link(p, "Википедия", "https://ru.wikipedia.org/w/index.php?search=" + q);
-});
+  searchCtrl = new AbortController();
+  const mode = $("searchMode").value;
+  window.OsintSearch.run(s, mode, {
+    resultsEl: $("results"),
+    linksEl: $("links"),
+    add,
+    link,
+    stat,
+    signal: searchCtrl.signal,
+    onAddGraph: (a, b) => {
+      if (addGraphEdge(a, b)) show(0);
+    },
+    onJumpGeo: (lat, lon, target) => {
+      if (target === "places") {
+        $("yl").value = lat;
+        $("xl").value = lon;
+        show(2);
+      } else {
+        $("lat").value = lat;
+        $("lon").value = lon;
+        show(1);
+        calc();
+      }
+    },
+    onQuickSearch: (nextQ, nextMode) => runSearch(nextQ, nextMode),
+  });
+}
+form("search", () => runSearch());
 let topics = JSON.parse(localStorage.atlasTopics || "[]");
 function saveTopics(items) {
   topics = items;

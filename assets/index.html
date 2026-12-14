@@ -300,7 +300,7 @@
   </style>
   <header>
     <div>Osint <em>// PRO</em></div>
-    <small>ATLAS · GEOINT</small>
+    <small>ATLAS · v2.0</small>
   </header>
   <main>
     <section hidden>
@@ -318,12 +318,15 @@
           </div>
         </form>
         <p>
-          Повторите название узла, чтобы добавить ещё одну связь. До 10 узлов на
+          Повторите название узла, чтобы добавить ещё одну связь. До 30 узлов на
           устройстве.
         </p>
         <canvas id="graph" width="640" height="640"></canvas>
         <div id="pairs"></div>
-        <button class="secondary" id="undo">Отменить связь</button>
+        <div class="row">
+          <button class="secondary" id="undo">Отменить связь</button>
+          <button class="secondary" id="clearGraph">Очистить граф</button>
+        </div>
       </article>
     </section>
     <section>
@@ -380,6 +383,12 @@
               <option value="tourism=hotel">Отели</option>
               <option value="amenity=fuel">АЗС</option>
               <option value="amenity=atm">Банкоматы</option>
+              <option value="man_made=surveillance">Камеры наблюдения</option>
+              <option value="man_made=mast">Вышки связи</option>
+              <option value="railway=station">Вокзалы и станции</option>
+              <option value="amenity=bank">Банки</option>
+              <option value="amenity=police">Полиция</option>
+              <option value="amenity=hospital">Больницы</option>
             </select>
           </div>
           <div class="row">
@@ -445,20 +454,30 @@
         </details>
       </article>
       <article>
-        <h2>Мультипоиск // Публикации</h2>
-        <p>Запрос получат Crossref, Open Library и Internet Archive.</p>
+        <h2>Единый OSINT-Поиск // Всё сразу</h2>
+        <p>Никнеймы (20+ площадок), домены (DNS/RDAP/SSL), IP/Гео, Email, телефоны, организации и публикации.</p>
         <form id="search">
+          <select id="searchMode" aria-label="Режим поиска" style="margin-bottom:9px">
+            <option value="auto">Авто (умное определение)</option>
+            <option value="username">Никнейм / Соцсети</option>
+            <option value="domain">Домен / SSL / DNS</option>
+            <option value="ip">IP-адрес / Гео / ASN</option>
+            <option value="email">Email (MX / Gravatar / GitHub)</option>
+            <option value="phone">Телефон / Мессенджеры</option>
+            <option value="person">ФИО / Организация</option>
+            <option value="pubs">Публикации и архивы</option>
+          </select>
           <input
             id="query"
-            placeholder="Тема публикации"
+            placeholder="Ник, @user, email, +7..., домен, IP, ФИО или тема"
             required
             maxlength="150"
-          /><button>Искать в трёх источниках</button>
+          /><button>Искать</button>
         </form>
         <details style="margin-top: 14px">
-          <summary>История публикаций</summary>
+          <summary>История поиска</summary>
           <label
-            ><input type="checkbox" id="remember" /> Сохранять последние 10 тем
+            ><input type="checkbox" id="remember" /> Сохранять последние 10 запросов
             на устройстве</label
           >
           <div id="recent"></div>
@@ -492,5 +511,6 @@
   <script src="sha256.min.js"></script>
   <script src="phone.js"></script>
   <script src="regions.js"></script>
+  <script src="search.js"></script>
   <script src="app.js"></script>
 </html>
