@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Osint Atlas</title>
+  <style>
+    html,
+    body {
+      overscroll-behavior-x: none;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101112;
+      color: #f6f6f6;
+      font: 15px system-ui;
+      color-scheme: dark;
+      accent-color: #d6d7da;
+    }
+    header,
+    nav,
+    .row,
+    a,
+    .stat {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header,
+    nav {
+      background: #141516;
+      position: sticky;
+      top: 0;
+      padding: 16px;
+      border-bottom: 1px solid #343537;
+      z-index: 2;
+    }
+    header {
+      font-weight: 800;
+      letter-spacing: 1px;
+      font-size: 20px;
+    }
+    em,
+    .active {
+      font-style: normal;
+      color: #ffffff;
+    }
+    small,
+    h2 {
+      font: 12px monospace;
+      letter-spacing: 1px;
+      color: #e0e1e2;
+    }
+    small {
+      border: 1px solid #454748;
+      border-radius: 20px;
+      color: #c9cbce;
+      padding: 5px 10px;
+      background: #252628;
+      font-size: 10px;
+    }
+    nav {
+      position: relative;
+      bottom: 0;
+      top: auto;
+      width: 100%;
+      padding: 6px;
+      gap: 0;
+      border-top: 1px solid #343537;
+    }
+    nav button {
+      background: none;
+      color: #abadb1;
+      font: 12px system-ui;
+      padding: 4px 0;
+      width: 20%;
+    }
+    nav svg {
+      display: block;
+      width: 23px;
+      margin: 0 auto 5px;
+    }
+    main {
+      max-width: 620px;
+      width: 100%;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+      touch-action: pan-y pinch-zoom;
+    }
+    article {
+      border: 1px solid #414245;
+      border-radius: 18px;
+      background: linear-gradient(120deg, #2b2c2e, #202123);
+      padding: 15px;
+      margin-bottom: 12px;
+      overflow-wrap: anywhere;
+    }
+    h2 {
+      margin: 0 0 13px;
+      text-transform: uppercase;
+      line-height: 1.4;
+    }
+    input,
+    button,
+    select,
+    .pick,
+    a {
+      font: inherit;
+      border: 1px solid #48494b;
+      border-radius: 12px;
+      color: inherit;
+      background: #141516;
+      padding: 11px;
+      width: 100%;
+      min-width: 0;
+    }
+    button,
+    .pick {
+      font-weight: 650;
+      background: linear-gradient(105deg, #f4f5f6, #bfc2c6);
+      border: none;
+      color: #17181a;
+    }
+    button:active,
+    a:active,
+    .pick:active {
+      opacity: 0.68;
+    }
+    .row,
+    p,
+    form > button,
+    a,
+    .pick {
+      margin-top: 9px;
+    }
+    p,
+    .stat,
+    label {
+      font-size: 13px;
+      color: #bfc1c4;
+      line-height: 1.5;
+    }
+    .stat {
+      border-bottom: 1px solid #393a3c;
+      padding: 6px 0;
+      flex-wrap: wrap;
+    }
+    b {
+      color: #f5f5f6;
+    }
+    canvas {
+      width: 100%;
+      max-width: 330px;
+      display: block;
+      margin: auto;
+    }
+    a,
+    .pick {
+      background: #303134;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    a:after {
+      content: "";
+      flex: 0 0 7px;
+      height: 7px;
+      border-top: 2px solid;
+      border-right: 2px solid;
+      transform: rotate(45deg);
+      margin-right: 4px;
+      color: #e1e2e4;
+      font-size: 20px;
+    }
+    .pick {
+      text-align: center;
+      border: 1px dashed #888a90;
+      display: block;
+      padding: 18px;
+      color: #f0f1f2;
+    }
+    .secondary {
+      background: #404145;
+      color: #ffffff;
+    }
+
+    body {
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      overflow: hidden;
+    }
+    section {
+      position: absolute;
+      inset: 0;
+      overflow: auto;
+      padding: 14px 12px;
+      overscroll-behavior: contain;
+    }
+    section[aria-hidden="true"] {
+      pointer-events: none;
+    }
+    input[type="range"] {
+      touch-action: auto;
+    }
+    nav::before {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      bottom: 6px;
+      width: calc((100% - 12px) / 5);
+      border-radius: 14px;
+      background: linear-gradient(#414346, #303133);
+      box-shadow: inset 0 1px #ffffff22;
+      transform: translateX(var(--offset, 100%));
+      transition: transform 0.32s cubic-bezier(0.22, 0.75, 0.22, 1);
+    }
+    nav button {
+      position: relative;
+      transition: color 0.25s;
+    }
+    nav button.active {
+      color: white;
+    }
+    nav svg {
+      transition: transform 0.3s;
+    }
+    .active svg {
+      transform: translateY(-1px) scale(1.06);
+    }
+    button:not(nav button) {
+      box-shadow:
+        inset 0 1px #ffffff40,
+        0 3px 8px #0002;
+    }
+    :focus-visible {
+      outline: 2px solid silver;
+      outline-offset: 1px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      nav::before {
+        transition: none !important;
+      }
+    }
+    #filter {
+      margin-top: 9px;
+    }
+    #results h2 {
+      margin: 18px 0 6px;
+    }
+    #results a {
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    #results p {
+      margin: 6px 0;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+      padding: 4px 0;
+    }
+    details[open] summary {
+      margin-bottom: 14px;
+    }
+    #check input,
+    #check select {
+      margin-top: 8px;
+    }
+    #catalog .row a {
+      margin: 0;
+      flex: 1;
+    }
+    #catalog .row button {
+      width: 46px;
+      font-size: 18px;
+      padding: 8px;
+    }
+    #recent button {
+      margin-top: 6px;
+      overflow-wrap: anywhere;
+      text-align: left;
+    }
+    #remember {
+      width: auto;
+      accent-color: silver;
+    }
+    #answer {
+      margin-top: 10px;
+    }
+  </style>
+  <header>
+    <div>Osint <em>// PRO</em></div>
+    <small>ATLAS · GEOINT</small>
+  </header>
+  <main>
+    <section hidden>
+      <article>
+        <h2>Граф связей // локально</h2>
+        <form id="edges">
+          <input required maxlength="32" placeholder="Тема" id="rootName" />
+          <div class="row">
+            <input
+              required
+              maxlength="32"
+              placeholder="Связанная заметка"
+              id="leaf"
+            /><button style="width: auto">Связать</button>
+          </div>
+        </form>
+        <p>
+          Повторите название узла, чтобы добавить ещё одну связь. До 10 узлов на
+          устройстве.
+        </p>
+        <canvas id="graph" width="640" height="640"></canvas>
+        <div id="pairs"></div>
+        <button class="secondary" id="undo">Отменить связь</button>
+      </article>
+    </section>
+    <section>
+      <article>
+        <h2>SunCalc & MoonCalc // Свет и тени</h2>
+        <form id="solar">
+          <div class="row">
+            <input aria-label="Широта" value="55,7558" id="lat" /><input
+              aria-label="Долгота"
+              value="37,6173"
+              id="lon"
+            />
+          </div>
+          <div class="row">
+            <input required id="day" type="date" /><input
+              required
+              id="hour"
+              type="time"
+            />
+          </div>
+          <div class="row">
+            <label for="zone">Часовой пояс точки</label
+            ><select style="width: 46%" id="zone"></select>
+          </div>
+          <button>Рассчитать азимут и тени</button>
+        </form>
+      </article>
+      <article>
+        <h2>Компас // Солнце, тень и Луна</h2>
+        <canvas width="640" height="530" id="sky"></canvas>
+        <div id="readings"></div>
+        <p>
+          Азимут от истинного севера. Высота ниже 0° означает, что светило за
+          горизонтом. Расчёт приблизительный.
+        </p>
+      </article>
+    </section>
+    <section hidden>
+      <article>
+        <h2>Overpass // Места рядом</h2>
+        <form id="places">
+          <div class="row">
+            <input aria-label="Широта" id="yl" value="55,7558" /><input
+              aria-label="Долгота"
+              id="xl"
+              value="37,6173"
+            />
+          </div>
+          <div class="row">
+            <select id="kind">
+              <option value="amenity=cafe">Кафе</option>
+              <option value="tourism=museum">Музеи</option>
+              <option value="amenity=library">Библиотеки</option>
+              <option value="tourism=hotel">Отели</option>
+              <option value="amenity=fuel">АЗС</option>
+              <option value="amenity=atm">Банкоматы</option>
+            </select>
+          </div>
+          <div class="row">
+            <b style="white-space: nowrap" id="meters">1000 м</b
+            ><input
+              type="range"
+              min="100"
+              max="3000"
+              step="100"
+              value="1000"
+              id="radius"
+            />
+          </div>
+          <p>
+            Отправить координаты и фильтр в Overpass. До 40 мест по данным ©
+            OpenStreetMap contributors.
+          </p>
+          <button>Найти места</button>
+        </form>
+        <div id="found"></div>
+      </article>
+    </section>
+    <section hidden>
+      <article>
+        <h2>EXIF & GPS // Метаданные</h2>
+        <label class="pick"
+          >Выбрать своё фото<input
+            hidden
+            type="file"
+            id="photo"
+            accept="image/*"
+        /></label>
+        <p>Локальный анализ до 25 МБ. Android может скрывать GPS.</p>
+        <div id="info"></div>
+      </article>
+    </section>
+    <section hidden>
+      <article>
+        <details id="offline">
+          <summary>Проверка формата · офлайн</summary>
+          <form id="check" autocomplete="off">
+            <select id="typeCheck" aria-label="Что проверить">
+              <option>Электронная почта</option>
+              <option>Телефон</option>
+              <option>Паспорт РФ</option>
+            </select>
+            <input
+              required
+              id="raw"
+              aria-label="Значение"
+              spellcheck="false"
+              autocapitalize="off"
+              maxlength="254"
+            />
+            <button>Проверить формат</button>
+          </form>
+          <div id="answer" aria-live="polite"></div>
+          <p>
+            Данные остаются на устройстве и не попадают в историю. Проверка не
+            подтверждает личность или действительность документа.
+          </p>
+          <button class="secondary" id="wipe">Очистить</button>
+        </details>
+      </article>
+      <article>
+        <h2>Мультипоиск // Публикации</h2>
+        <p>Запрос получат Crossref, Open Library и Internet Archive.</p>
+        <form id="search">
+          <input
+            id="query"
+            placeholder="Тема публикации"
+            required
+            maxlength="150"
+          /><button>Искать в трёх источниках</button>
+        </form>
+        <details style="margin-top: 14px">
+          <summary>История публикаций</summary>
+          <label
+            ><input type="checkbox" id="remember" /> Сохранять последние 10 тем
+            на устройстве</label
+          >
+          <div id="recent"></div>
+          <button id="purge" class="secondary" style="margin-top: 10px">
+            Очистить историю
+          </button>
+        </details>
+        <div id="results" aria-live="polite"></div>
+        <div id="links"></div>
+      </article>
+      <article>
+        <h2>Каталог // Открытые источники</h2>
+        <select id="group" aria-label="Категория">
+          <option>Все категории</option>
+          <option>Каталоги</option>
+          <option>Карты</option>
+          <option>Изображения</option>
+          <option>Публикации</option>
+          <option>Реестры организаций</option>
+          <option>Избранное</option>
+        </select>
+        <input id="filter" type="search" placeholder="Найти в каталоге" />
+        <p>Ссылки открываются в браузере.</p>
+        <div id="catalog"></div>
+      </article>
+    </section>
+  </main>
+  <nav></nav>
+  <script src="suncalc.js"></script>
+  <script src="full.umd.js"></script>
+  <script src="sha256.min.js"></script>
+  <script src="phone.js"></script>
+  <script src="regions.js"></script>
+  <script src="app.js"></script>
+</html>

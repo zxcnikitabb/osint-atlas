@@ -1,0 +1,8 @@
+*.p12
+*.jks
+*.keystore
+passfile
+.env*
+out/
+Atlas.apk
+*.idsig
