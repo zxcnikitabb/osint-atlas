@@ -105,7 +105,7 @@ const icons = [
     t;
   b.onclick = () => show(i);
 });
-show(1);
+show(4);
 function coords(y, x) {
   return [y, x].map((id, i) => {
     let s = val(id).replace(",", ".");
@@ -360,6 +360,14 @@ $("photo").onchange = async () => {
         show(1);
         calc();
       };
+      const transfer = add(p, "button", "Перенести точку в «Места»");
+      transfer.className = "secondary";
+      transfer.onclick = () => {
+        $("yl").value = y;
+        $("xl").value = x;
+        $("found").replaceChildren();
+        show(2);
+      };
     } else stat(p, "GPS", "Нет данных");
   } catch (e) {
     p.textContent = "Не удалось прочитать фото";
@@ -374,6 +382,7 @@ function draw() {
   let c = $("graph").getContext("2d"),
     names = [...new Set(edges.flat())];
   $("graph").hidden = !edges.length;
+  $("clearGraph").hidden = !edges.length;
   $("undo").hidden = !edges.length;
   $("pairs").replaceChildren();
   c.clearRect(0, 0, 640, 640);
@@ -395,6 +404,15 @@ function draw() {
     c.fillText(s, x, y + 44, 154);
   }
 }
+$("clearGraph").onclick = () => {
+  if (
+    !edges.length ||
+    !confirm("Удалить все связи графа с устройства? Отменить удаление нельзя.")
+  )
+    return;
+  edges = [];
+  draw();
+};
 $("undo").onclick = () => {
   edges.pop();
   draw();
@@ -404,7 +422,7 @@ form("edges", () => {
     b = val("leaf");
   if (!a || !b || a === b || edges.some((e) => e.includes(a) && e.includes(b)))
     return alert("Введите две разные заметки без повтора связи");
-  if (new Set([...edges.flat(), a, b]).size > 10) return alert("Уже 10 узлов");
+  if (new Set([...edges.flat(), a, b]).size > 30) return alert("Уже 30 узлов");
   edges.push([a, b]);
   $("leaf").value = "";
   draw();
@@ -461,6 +479,13 @@ function resetSearch() {
   $("results").replaceChildren();
   $("links").replaceChildren();
 }
+$("searchMode").onchange = () => {
+  resetSearch();
+  $("search").querySelector("button").textContent =
+    val("searchMode") === "pubs"
+      ? "Искать в трёх источниках"
+      : "Искать в источнике";
+};
 $("query").oninput = resetSearch;
 async function lookup(title, url, parse) {
   const block = add($("results"), "div", "");
@@ -492,31 +517,35 @@ form("search", () => {
   }
   if ($("remember").checked)
     saveTopics([s, ...topics.filter((t) => t !== s)].slice(0, 10));
+  const mode = val("searchMode");
   const q = encodeURIComponent('"' + s + '"');
-  lookup(
-    "Crossref · статьи",
-    "https://api.crossref.org/works?rows=3&query.title=" +
-      encodeURIComponent(s),
-    (d) =>
-      d.message.items
-        .filter((i) => i.DOI)
-        .map((i) => [i.title?.[0], "https://doi.org/" + i.DOI]),
-  );
-  lookup(
-    "Open Library · книги",
-    "https://openlibrary.org/search.json?limit=3&fields=key,title&q=" + q,
-    (d) => d.docs.map((i) => [i.title, "https://openlibrary.org" + i.key]),
-  );
-  lookup(
-    "Internet Archive · тексты",
-    "https://archive.org/advancedsearch.php?output=json&rows=3&fl[]=title&fl[]=identifier&q=mediatype%3Atexts%20AND%20title%3A" +
-      q,
-    (d) =>
-      d.response.docs.map((i) => [
-        i.title,
-        "https://archive.org/details/" + encodeURIComponent(i.identifier),
-      ]),
-  );
+  if (mode === "pubs" || mode === "articles")
+    lookup(
+      "Crossref · статьи",
+      "https://api.crossref.org/works?rows=3&query.title=" +
+        encodeURIComponent(s),
+      (d) =>
+        d.message.items
+          .filter((i) => i.DOI)
+          .map((i) => [i.title?.[0], "https://doi.org/" + i.DOI]),
+    );
+  if (mode === "pubs" || mode === "books")
+    lookup(
+      "Open Library · книги",
+      "https://openlibrary.org/search.json?limit=3&fields=key,title&q=" + q,
+      (d) => d.docs.map((i) => [i.title, "https://openlibrary.org" + i.key]),
+    );
+  if (mode === "pubs" || mode === "archive")
+    lookup(
+      "Internet Archive · тексты",
+      "https://archive.org/advancedsearch.php?output=json&rows=3&fl[]=title&fl[]=identifier&q=mediatype%3Atexts%20AND%20title%3A" +
+        q,
+      (d) =>
+        d.response.docs.map((i) => [
+          i.title,
+          "https://archive.org/details/" + encodeURIComponent(i.identifier),
+        ]),
+    );
   const p = $("links");
   add(p, "h2", "Ещё по точной фразе");
   link(p, "Google Scholar", "https://scholar.google.com/scholar?q=" + q);

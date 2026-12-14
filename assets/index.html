@@ -351,12 +351,15 @@
           </div>
         </form>
         <p>
-          Повторите название узла, чтобы добавить ещё одну связь. До 10 узлов на
+          Повторите название узла, чтобы добавить ещё одну связь. До 30 узлов на
           устройстве.
         </p>
         <canvas id="graph" width="640" height="640"></canvas>
         <div id="pairs"></div>
-        <button class="secondary" id="undo">Отменить связь</button>
+        <button class="secondary" id="undo">Отменить связь</button
+        ><button class="secondary" style="margin-top: 10px" id="clearGraph">
+          Очистить граф
+        </button>
       </article>
     </section>
     <section>
@@ -510,8 +513,18 @@
       </article>
       <article>
         <h2>Мультипоиск // Публикации</h2>
-        <p>Запрос получат Crossref, Open Library и Internet Archive.</p>
+        <p>Запрос получат только выбранные источники.</p>
         <form id="search">
+          <select
+            id="searchMode"
+            aria-label="Режим поиска"
+            style="margin-bottom: 9px"
+          >
+            <option value="pubs">Все три источника</option>
+            <option value="articles">Статьи · Crossref</option>
+            <option value="books">Книги · Open Library</option>
+            <option value="archive">Тексты · Internet Archive</option>
+          </select>
           <input
             id="query"
             placeholder="Тема публикации"
